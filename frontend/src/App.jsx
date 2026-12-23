@@ -22,12 +22,12 @@ export default function App() {
     });
   }, []);
 
-notes state  const [file, setFile] = useState(null);
+const [file, setFile] = useState(null);
   const [uploadError, setUploadError] = useState("");
   const [isProcessing, setIsProcessing] = useState(false);
 
   const [selectedNote, setSelectedNote] = useState(null);
-history state  const resultsRef = useRef(null);
+const resultsRef = useRef(null);
 
   function handleFileSelect(selected) {
     setUploadError("");
