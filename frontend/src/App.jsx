@@ -1,14 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import Header from "./components/Header.jsx";
 import UploadArea from "./components/UploadArea.jsx";
 import ProcessingState from "./components/ProcessingState.jsx";
 import Summary from "./components/Summary.jsx";
 import Flowchart from "./components/Flowchart.jsx";
-import NotesList from "./components/NotesList.jsx";
-import EmptyState from "./components/EmptyState.jsx";
-import Toast from "./components/Toast.jsx";
-import ConfirmDialog from "./components/ConfirmDialog.jsx";
-import { uploadNote, getNotes, getNote, deleteNote } from "./services/api.js";
+import { uploadNote } from "./services/api.js";
 
 export default function App() {
   const [theme, setTheme] = useState(() => {
@@ -26,37 +22,12 @@ export default function App() {
     });
   }, []);
 
-  const [notes, setNotes] = useState([]);
-  const [notesLoading, setNotesLoading] = useState(true);
-
-  const [file, setFile] = useState(null);
+notes state  const [file, setFile] = useState(null);
   const [uploadError, setUploadError] = useState("");
   const [isProcessing, setIsProcessing] = useState(false);
 
   const [selectedNote, setSelectedNote] = useState(null);
-  const [noteLoading, setNoteLoading] = useState(false);
-
-  const [toast, setToast] = useState(null);
-  const [deleteTarget, setDeleteTarget] = useState(null);
-
-  const resultsRef = useRef(null);
-
-  const loadNotes = useCallback(async () => {
-    setNotesLoading(true);
-    try {
-      const list = await getNotes();
-      setNotes(list);
-    } catch (err) {
-      // A failed background refresh shouldn't block the rest of the app.
-      console.error(err);
-    } finally {
-      setNotesLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    loadNotes();
-  }, [loadNotes]);
+history state  const resultsRef = useRef(null);
 
   function handleFileSelect(selected) {
     setUploadError("");
@@ -91,7 +62,6 @@ export default function App() {
         status: "completed",
       });
       setFile(null);
-      loadNotes();
       requestAnimationFrame(() => {
         resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
       });
@@ -102,57 +72,11 @@ export default function App() {
     }
   }
 
-  async function handleSelectNote(id) {
-    setNoteLoading(true);
-    setUploadError("");
-    try {
-      const note = await getNote(id);
-      setSelectedNote({
-        id: note.id || note._id || id,
-        filename: note.filename || note.originalName || note.name,
-        summary: note.summary,
-        flowchart: note.flowchart,
-        status: note.status || "completed",
-      });
-      requestAnimationFrame(() => {
-        resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-      });
-    } catch (err) {
-      setToast({ message: err.message || "Couldn't load that note.", type: "error" });
-    } finally {
-      setNoteLoading(false);
-    }
-  }
-
-  async function confirmDelete() {
-    const id = deleteTarget;
-    setDeleteTarget(null);
-    try {
-      await deleteNote(id);
-      setNotes((prev) => prev.filter((n) => (n.id || n._id) !== id));
-      if (selectedNote?.id === id) setSelectedNote(null);
-      setToast({ message: "Note deleted.", type: "success" });
-    } catch (err) {
-      setToast({ message: err.message || "Couldn't delete that note.", type: "error" });
-    }
-  }
-
-  const selectedNoteId = selectedNote?.id;
-  const deleteTargetNote = notes.find((n) => (n.id || n._id) === deleteTarget);
-
   return (
     <div className="app-shell">
       <Header theme={theme} onToggleTheme={toggleTheme} />
 
       <div className="app-body">
-        <NotesList
-          notes={notes}
-          isLoading={notesLoading}
-          selectedId={selectedNoteId}
-          onSelect={handleSelectNote}
-          onDeleteRequest={setDeleteTarget}
-        />
-
         <main className="main-content">
           <div className="hero">
             <div className="hero-badge">
@@ -175,36 +99,18 @@ export default function App() {
 
           {isProcessing && <ProcessingState />}
 
-          {!isProcessing && noteLoading && (
-            <div className="processing-state">
-              <div className="processing-spinner" aria-hidden="true" />
-              <p className="processing-message">Loading note…</p>
-            </div>
-          )}
-
-          {!isProcessing && !noteLoading && selectedNote && (
+          {!isProcessing && selectedNote && (
             <div className="results" ref={resultsRef}>
               <Summary summary={selectedNote.summary} />
               <Flowchart flowchart={selectedNote.flowchart} />
             </div>
           )}
 
-          {!isProcessing && !noteLoading && !selectedNote && !notesLoading && notes.length === 0 && (
-            <EmptyState />
-          )}
+
         </main>
       </div>
 
-      {deleteTarget && (
-        <ConfirmDialog
-          title="Delete this note?"
-          message={`"${deleteTargetNote ? (deleteTargetNote.filename || deleteTargetNote.originalName || deleteTargetNote.name) : "This note"}" will be permanently removed.`}
-          onConfirm={confirmDelete}
-          onCancel={() => setDeleteTarget(null)}
-        />
-      )}
 
-      <Toast message={toast?.message} type={toast?.type} onDismiss={() => setToast(null)} />
     </div>
   );
 }

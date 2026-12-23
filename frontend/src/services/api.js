@@ -42,23 +42,3 @@ export async function uploadNote(file) {
     body: formData,
   });
 }
-
-/** Fetches the list of previously processed notes. */
-export async function getNotes() {
-  const data = await request("/api/notes", { method: "GET" });
-  if (Array.isArray(data)) return data;
-  if (Array.isArray(data.notes)) return data.notes;
-  if (Array.isArray(data.data)) return data.data;
-  return [];
-}
-
-/** Fetches a single note by id, including its summary and flowchart. */
-export async function getNote(id) {
-  const data = await request(`/api/notes/${id}`, { method: "GET" });
-  return data.note || data.data || data;
-}
-
-/** Deletes a note by id. */
-export async function deleteNote(id) {
-  return request(`/api/notes/${id}`, { method: "DELETE" });
-}
